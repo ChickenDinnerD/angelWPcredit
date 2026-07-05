@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, RotateCcw } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
+import { Toaster, toast } from "sonner";
 import heroVideo from "@/imports/IMG_1732.mp4";
+import slideOne from "@/imports/1.png";
+import slideTwo from "@/imports/2.png";
 
 const NAV_ITEMS = [
-  { id: "hero",        label: "Home",        index: "00" },
-  { id: "about",       label: "About",       index: "01" },
-  { id: "works",       label: "Works",       index: "02" },
-  { id: "performance", label: "Performance", index: "03" },
-  { id: "contact",     label: "Contact",     index: "04" },
+  { id: "hero",  label: "Home",  index: "00" },
+  { id: "about", label: "About", index: "01" },
+  { id: "shows", label: "Shows", index: "02" },
 ];
 
 /* ─────────────────────────────────────────────────────── hooks */
@@ -87,7 +88,7 @@ function Preloader({ onDone }: { onDone: () => void }) {
           animate={{ y: 0 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="text-foreground/75 uppercase font-black text-xs tracking-[0.55em]"
-          style={{ fontFamily: "'Unbounded', sans-serif" }}
+          style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
         >
           Angel Grinder
         </motion.p>
@@ -112,7 +113,7 @@ function Preloader({ onDone }: { onDone: () => void }) {
       {/* Counter */}
       <p
         className="mt-4 text-foreground/20"
-        style={{ fontFamily: "'DM Mono', monospace", fontSize: "0.58rem", letterSpacing: "0.3em" }}
+        style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif", fontSize: "0.58rem", letterSpacing: "0.3em" }}
       >
         {String(Math.round(progress * 100)).padStart(3, "0")}
       </p>
@@ -135,7 +136,7 @@ export default function App() {
   return (
     <div
       className="bg-background text-foreground overflow-x-hidden"
-      style={{ fontFamily: "'DM Mono', monospace" }}
+      style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
     >
       <Preloader onDone={() => setPreloaderDone(true)} />
 
@@ -211,7 +212,7 @@ export default function App() {
               >
                 <span
                   className="text-[9px] tracking-[0.5em] text-foreground/25 uppercase"
-                  style={{ fontFamily: "'DM Mono', monospace" }}
+                  style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
                 >
                   Angel Grinder
                 </span>
@@ -237,13 +238,13 @@ export default function App() {
                   >
                     <span
                       className="text-[9px] text-foreground/20 group-hover:text-accent transition-colors duration-300"
-                      style={{ fontFamily: "'DM Mono', monospace" }}
+                      style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
                     >
                       {index}
                     </span>
                     <span
                       className="text-3xl font-black uppercase tracking-tighter text-foreground/40 group-hover:text-foreground transition-colors duration-300 leading-none"
-                      style={{ fontFamily: "'Unbounded', sans-serif" }}
+                      style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
                     >
                       {label}
                     </span>
@@ -257,7 +258,7 @@ export default function App() {
               >
                 <p
                   className="text-[9px] tracking-[0.35em] text-foreground/15 uppercase"
-                  style={{ fontFamily: "'DM Mono', monospace" }}
+                  style={{ fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
                 >
                   Experimental Audiovisual © 2025
                 </p>
@@ -267,11 +268,10 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      <Toaster position="bottom-center" expand={false} richColors />
       <HeroSection preloaderDone={preloaderDone} />
       <AboutSection />
-      <WorksSection />
-      <PerformanceSection />
-      <ContactSection />
+      <ShowsSection />
     </div>
   );
 }
@@ -279,12 +279,9 @@ export default function App() {
 /* ─────────────────────────────────────────────────────── hero */
 
 function HeroSection({ preloaderDone }: { preloaderDone: boolean }) {
-  const videoRef   = useRef<HTMLVideoElement>(null);
-  const [ended,    setEnded]   = useState(false);
-  const [hovered,  setHovered] = useState(false);
-  const [subtitleVisible, setSubtitleVisible] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [ended, setEnded] = useState(false);
 
-  // Start playback once preloader fades out
   useEffect(() => {
     if (!preloaderDone) return;
     const t = setTimeout(() => videoRef.current?.play().catch(() => {}), 150);
@@ -293,26 +290,18 @@ function HeroSection({ preloaderDone }: { preloaderDone: boolean }) {
 
   const handleEnded = useCallback(() => {
     setEnded(true);
-    setTimeout(() => setSubtitleVisible(true), 400);
   }, []);
 
   const handleReplay = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
     setEnded(false);
-    setSubtitleVisible(false);
     v.currentTime = 0;
     v.play().catch(() => {});
   }, []);
 
   return (
-    <section
-      id="hero"
-      className="relative h-screen w-full overflow-hidden"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {/* Video — fades in after preloader */}
+    <section id="hero" className="relative h-screen w-full overflow-hidden">
       <motion.div
         className="absolute inset-0"
         initial={{ opacity: 0 }}
@@ -321,20 +310,19 @@ function HeroSection({ preloaderDone }: { preloaderDone: boolean }) {
       >
         <video
           ref={videoRef}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover cursor-pointer"
           muted
           playsInline
           preload="auto"
           onEnded={handleEnded}
+          onClick={() => ended && handleReplay()}
         >
           <source src={heroVideo} type="video/mp4" />
         </video>
       </motion.div>
 
-      {/* Grain */}
       <GrainOverlay />
 
-      {/* Vignette — slides in subtly after video ends */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -344,73 +332,7 @@ function HeroSection({ preloaderDone }: { preloaderDone: boolean }) {
         }}
       />
 
-      {/* Subtitle — only this, no big title */}
-      <div
-        className="absolute bottom-12 left-8 md:left-16 pointer-events-none"
-        style={{
-          opacity: subtitleVisible ? 1 : 0,
-          transform: subtitleVisible ? "translateY(0)" : "translateY(10px)",
-          transition: "opacity 1s ease, transform 1s ease",
-        }}
-      >
-        <p
-          className="text-foreground/45 uppercase"
-          style={{
-            fontFamily: "'DM Mono', monospace",
-            fontSize: "0.62rem",
-            letterSpacing: "0.45em",
-          }}
-        >
-          Audiovisual Performance — Est. 2024
-        </p>
-      </div>
-
-      {/* Replay button — hover after video ends */}
-      <AnimatePresence>
-        {ended && hovered && (
-          <motion.button
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={handleReplay}
-            aria-label="Replay video"
-            className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer"
-            style={{ background: "transparent", border: "none" }}
-          >
-            <div className="flex flex-col items-center gap-3 pointer-events-none">
-              <div
-                className="flex items-center justify-center rounded-full"
-                style={{
-                  width: 60,
-                  height: 60,
-                  border: "1px solid rgba(240,238,234,0.25)",
-                  background: "rgba(0,0,0,0.35)",
-                  backdropFilter: "blur(10px)",
-                }}
-              >
-                <RotateCcw size={20} strokeWidth={1.5} className="text-foreground/65" />
-              </div>
-              <p
-                className="text-foreground/35 uppercase"
-                style={{
-                  fontFamily: "'DM Mono', monospace",
-                  fontSize: "0.55rem",
-                  letterSpacing: "0.45em",
-                }}
-              >
-                Replay
-              </p>
-            </div>
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Scroll cue */}
-      <div
-        className="absolute bottom-10 right-8 pointer-events-none"
-        style={{ opacity: subtitleVisible ? 0.25 : 0, transition: "opacity 1s ease 0.6s" }}
-      >
+      <div className="absolute bottom-10 right-8 pointer-events-none">
         <ScrollCue />
       </div>
     </section>
@@ -421,215 +343,77 @@ function HeroSection({ preloaderDone }: { preloaderDone: boolean }) {
 
 function AboutSection() {
   const { ref, visible } = useScrollReveal();
+
   return (
     <section
       id="about"
       ref={ref as React.Ref<HTMLElement>}
-      className="min-h-screen flex items-center py-32 md:py-40 px-8 md:px-20 lg:px-32"
-      style={{ borderTop: "1px solid rgba(240,238,234,0.05)" }}
+      className="relative min-h-screen w-full bg-[#f4efe7]"
     >
-      <div
-        className="max-w-6xl w-full"
-        style={{
-          opacity: visible ? 1 : 0,
-          transform: visible ? "translateY(0)" : "translateY(40px)",
-          transition: "opacity 1s ease, transform 1s ease",
-        }}
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 24 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="w-full"
       >
-        <SectionLabel index="01" label="About" />
-        <div className="mt-16 grid md:grid-cols-[160px_1fr] gap-12 md:gap-20">
-          <div className="flex flex-col gap-6 pt-2">
-            {[["Origin","2024"],["Form","Experimental"],["Medium","Live A/V"]].map(([k,v]) => (
-              <div key={k}>
-                <p className="text-foreground/20 uppercase" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.6rem", letterSpacing:"0.4em" }}>{k}</p>
-                <p className="text-foreground/50 mt-1" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.75rem" }}>{v}</p>
-              </div>
-            ))}
-          </div>
-          <div>
-            <p
-              className="text-foreground/85 leading-tight"
-              style={{ fontFamily:"'Unbounded',sans-serif", fontSize:"clamp(1.4rem,2.6vw,2.4rem)", fontWeight:900, letterSpacing:"-0.025em", textTransform:"uppercase", lineHeight:1.15 }}
-            >
-              Angel Grinder is an experimental audiovisual performance project exploring
-              the relationships between{" "}
-              <span style={{ color:"var(--accent)" }}>sound</span>,{" "}
-              <span className="italic" style={{ fontWeight:400, fontFamily:"'DM Mono',monospace", fontSize:"0.75em" }}>fiction</span>,
-              {" "}body, memory and spatial perception.
-            </p>
-            <div className="mt-10 w-16" style={{ height:1, background:"rgba(240,238,234,0.12)" }} />
-            <p
-              className="mt-8 text-foreground/35 leading-relaxed max-w-xl"
-              style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", lineHeight:1.9 }}
-            >
-              The project operates at the intersection of live performance, recorded
-              sound, and spatial installation — questioning how bodies orient themselves
-              within constructed sonic architectures. Each work destabilizes the
-              boundary between observer and participant.
-            </p>
-          </div>
-        </div>
-      </div>
+        <img
+          src={slideOne}
+          alt="Angel Grinder manifesto slide"
+          className="w-full h-auto block"
+          style={{ minHeight: "100vh" }}
+        />
+      </motion.div>
     </section>
   );
 }
 
-/* ─────────────────────────────────────────────────────── works */
-
-const WORKS = [
-  { year:"2024", title:"MEMBRANE I",      type:"Live Performance",  duration:"48′" },
-  { year:"2024", title:"EROSION STUDIES", type:"Sound Installation",duration:"∞"   },
-  { year:"2025", title:"CAVITY",          type:"Audiovisual",       duration:"33′" },
-  { year:"2025", title:"PHANTOM ROOM",    type:"Live + Video",      duration:"60′" },
-  { year:"2025", title:"DEAD SIGNAL",     type:"Electroacoustic",   duration:"22′" },
-];
-
-function WorksSection() {
+function ShowsSection() {
   const { ref, visible } = useScrollReveal();
+  const [copied, setCopied] = useState(false);
+  const email = "angelgrinder@gmail.com";
+
+  const copyEmail = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast.success("Copied to clipboard", { description: email });
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error("Unable to copy email");
+    }
+  }, [email]);
+
   return (
     <section
-      id="works"
+      id="shows"
       ref={ref as React.Ref<HTMLElement>}
-      className="py-32 md:py-40 px-8 md:px-20 lg:px-32"
-      style={{ borderTop:"1px solid rgba(240,238,234,0.05)" }}
+      className="w-full bg-[#eef4e8]"
     >
-      <div style={{ opacity:visible?1:0, transform:visible?"translateY(0)":"translateY(40px)", transition:"opacity 1s ease, transform 1s ease" }}>
-        <SectionLabel index="02" label="Works" />
-        <div className="mt-16">
-          {WORKS.map((w, i) => <WorkRow key={w.title} work={w} index={i} visible={visible} />)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function WorkRow({ work, index, visible }: { work: typeof WORKS[number]; index: number; visible: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        borderBottom:"1px solid rgba(240,238,234,0.06)",
-        opacity: visible?1:0,
-        transform: visible?"translateX(0)":"translateX(-20px)",
-        transition:`opacity 0.7s ease ${0.1+index*0.07}s, transform 0.7s ease ${0.1+index*0.07}s`,
-      }}
-    >
-      <div
-        className="grid py-7 items-center gap-6"
-        style={{
-          gridTemplateColumns:"64px 1fr auto auto",
-          borderLeft: hovered?"1px solid var(--accent)":"1px solid transparent",
-          paddingLeft: hovered?20:0,
-          transition:"border-color 0.3s ease, padding-left 0.35s ease",
-        }}
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 24 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="w-full"
       >
-        <span className="text-foreground/20" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.65rem" }}>{work.year}</span>
-        <div>
-          <h3 className="uppercase leading-none" style={{ fontFamily:"'Unbounded',sans-serif", fontWeight:900, fontSize:"clamp(1rem,2vw,1.6rem)", letterSpacing:"-0.02em", color:hovered?"var(--foreground)":"rgba(240,238,234,0.6)", transition:"color 0.3s ease" }}>{work.title}</h3>
-          <p className="text-foreground/20 uppercase mt-1" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.6rem", letterSpacing:"0.35em" }}>{work.type}</p>
-        </div>
-        <span className="text-foreground/20" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.65rem" }}>{work.duration}</span>
-        <span style={{ width:6, height:6, borderRadius:"50%", background:"var(--accent)", opacity:hovered?1:0, transition:"opacity 0.3s ease" }} />
-      </div>
-    </div>
-  );
-}
+        <img
+          src={slideTwo}
+          alt="Angel Grinder shows and rider slide"
+          className="w-full h-auto block"
+        />
+      </motion.div>
 
-/* ─────────────────────────────────────────────────────── performance */
-
-const STATS = [
-  { label:"Performances",     value:"23"   },
-  { label:"Countries",        value:"07"   },
-  { label:"Collaborators",    value:"11"   },
-  { label:"Hours of archive", value:"140+" },
-];
-
-function PerformanceSection() {
-  const { ref, visible } = useScrollReveal();
-  return (
-    <section
-      id="performance"
-      ref={ref as React.Ref<HTMLElement>}
-      className="min-h-screen flex items-center py-32 md:py-40 px-8 md:px-20 lg:px-32"
-      style={{ borderTop:"1px solid rgba(240,238,234,0.05)" }}
-    >
-      <div className="w-full" style={{ opacity:visible?1:0, transform:visible?"translateY(0)":"translateY(40px)", transition:"opacity 1s ease, transform 1s ease" }}>
-        <SectionLabel index="03" label="Performance" />
-        <div className="mt-16 grid md:grid-cols-2 gap-16 md:gap-24 items-end">
-          <div>
-            <h2 className="uppercase text-foreground/80 leading-none" style={{ fontFamily:"'Unbounded',sans-serif", fontWeight:900, fontSize:"clamp(3rem,8vw,7rem)", letterSpacing:"-0.04em", lineHeight:0.9 }}>
-              Live<br /><span style={{ color:"var(--accent)" }}>Action</span>
-            </h2>
-            <p className="mt-8 text-foreground/30 leading-relaxed" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", lineHeight:1.9, maxWidth:400 }}>
-              Each performance is a singular event. No two shows are identical. The sonic architecture is built in real time from modular synthesis, granular processing, and the resonant properties of the space itself.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-0" style={{ borderTop:"1px solid rgba(240,238,234,0.07)" }}>
-            {STATS.map((stat, i) => (
-              <div key={stat.label} className="py-8 pr-6" style={{ borderBottom:i<2?"1px solid rgba(240,238,234,0.07)":"none", borderRight:i%2===0?"1px solid rgba(240,238,234,0.07)":"none", paddingLeft:i%2===1?24:0, opacity:visible?1:0, transition:`opacity 0.6s ease ${0.3+i*0.1}s` }}>
-                <p className="text-foreground/70" style={{ fontFamily:"'Unbounded',sans-serif", fontWeight:900, fontSize:"clamp(1.8rem,3vw,2.8rem)", letterSpacing:"-0.04em", lineHeight:1 }}>{stat.value}</p>
-                <p className="text-foreground/20 uppercase mt-2" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.58rem", letterSpacing:"0.35em" }}>{stat.label}</p>
-              </div>
-            ))}
-          </div>
+      <div className="border-t border-black/10 bg-black py-8">
+        <div className="mx-auto flex max-w-6xl justify-center px-4">
+          <button
+            onClick={copyEmail}
+            className="inline-flex items-center gap-3 rounded-full border border-emerald-500 bg-black px-6 py-4 text-sm font-semibold text-emerald-400 transition hover:bg-emerald-950"
+          >
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span className="text-emerald-300">{email}</span>
+          </button>
         </div>
       </div>
     </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────────── contact */
-
-const CONTACTS = [
-  { label:"General",  value:"contact@angelgrinder.net" },
-  { label:"Bookings", value:"booking@angelgrinder.net" },
-  { label:"Press",    value:"press@angelgrinder.net"   },
-];
-
-function ContactSection() {
-  const { ref, visible } = useScrollReveal();
-  return (
-    <section
-      id="contact"
-      ref={ref as React.Ref<HTMLElement>}
-      className="py-32 md:py-40 px-8 md:px-20 lg:px-32"
-      style={{ borderTop:"1px solid rgba(240,238,234,0.05)" }}
-    >
-      <div style={{ opacity:visible?1:0, transform:visible?"translateY(0)":"translateY(40px)", transition:"opacity 1s ease, transform 1s ease" }}>
-        <SectionLabel index="04" label="Contact" />
-        <div className="mt-16 grid md:grid-cols-2 gap-16 md:gap-24 items-end">
-          <h2 className="text-foreground/80 uppercase leading-none" style={{ fontFamily:"'Unbounded',sans-serif", fontWeight:900, fontSize:"clamp(2.8rem,6vw,5.5rem)", letterSpacing:"-0.04em", lineHeight:0.95 }}>
-            Get in<br />Touch
-          </h2>
-          <div>
-            {CONTACTS.map(item => (
-              <div key={item.label} className="flex justify-between items-center py-5" style={{ borderBottom:"1px solid rgba(240,238,234,0.06)" }}>
-                <span className="text-foreground/20 uppercase" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.6rem", letterSpacing:"0.4em" }}>{item.label}</span>
-                <a href={`mailto:${item.value}`} className="text-foreground/45 hover:text-foreground transition-colors duration-300" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem" }}>{item.value}</a>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="mt-24 pt-8 flex flex-col md:flex-row justify-between gap-4" style={{ borderTop:"1px solid rgba(240,238,234,0.05)" }}>
-          <p className="text-foreground/15 uppercase" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.58rem", letterSpacing:"0.4em" }}>Angel Grinder © 2025</p>
-          <p className="text-foreground/15 uppercase" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.58rem", letterSpacing:"0.4em" }}>Experimental Audiovisual Performance</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────────── shared */
-
-function SectionLabel({ index, label }: { index: string; label: string }) {
-  return (
-    <div className="flex items-center gap-5">
-      <span className="text-accent" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.6rem", letterSpacing:"0.3em" }}>{index}</span>
-      <div style={{ flex:1, height:1, maxWidth:40, background:"rgba(240,238,234,0.1)" }} />
-      <span className="text-foreground/25 uppercase" style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.6rem", letterSpacing:"0.4em" }}>{label}</span>
-    </div>
   );
 }
 
